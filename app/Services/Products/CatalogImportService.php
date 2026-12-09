@@ -13,6 +13,7 @@ use App\Jobs\LocalizeModelImagesJob;
 use App\Models\Brand;
 use App\Models\TyreModel;
 use App\Models\TyreVariant;
+use App\Support\CatalogText;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -995,24 +996,19 @@ class CatalogImportService
     }
 
     /**
-     * Strips CSV `Description`/`Short description` HTML markup down to
-     * plain text (`TyreModel.description` renders as plain text on the
-     * storefront PDP, not via `dangerouslySetInnerHTML` — see
-     * `frontend/app/tyres/[slug]/page.tsx`) and normalizes whitespace.
-     * Prefers `Description`, falls back to `Short description`.
+     * Cleans the CSV `Description` (falling back to `Short description`)
+     * down to plain text via {@see CatalogText::cleanDescription()}:
+     * `TyreModel.description` renders as plain text on the storefront PDP,
+     * not via `dangerouslySetInnerHTML` (see
+     * `frontend/app/tyres/[slug]/page.tsx`). Strips HTML, decodes entities,
+     * turns the export's literal `
+` sequences into paragraph breaks and
+     * collapses whitespace. A `Description` that cleans down to nothing falls
+     * through to the short one.
      */
     private function resolveDescription(?string $description, ?string $shortDescription): ?string
     {
-        $candidate = $description ?? $shortDescription;
-        if ($candidate === null) {
-            return null;
-        }
-
-        $plain = strip_tags($candidate);
-        $plain = html_entity_decode($plain, ENT_QUOTES | ENT_HTML5);
-        $plain = trim((string) preg_replace('/\s+/u', ' ', $plain));
-
-        return $plain === '' ? null : $plain;
+        return CatalogText::cleanDescription($description) ?? CatalogText::cleanDescription($shortDescription);
     }
 
     /**
