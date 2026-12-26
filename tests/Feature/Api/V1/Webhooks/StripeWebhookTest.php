@@ -93,6 +93,8 @@ it('resolves Payment.method from Stripe\'s own report on payment_intent.succeede
     'Apple Pay (card.wallet.type)' => ['card', 'apple_pay', PaymentMethod::ApplePay],
     'Google Pay (card.wallet.type)' => ['card', 'google_pay', PaymentMethod::GooglePay],
     'Afterpay (top-level type, Stripe spells it afterpay_clearpay)' => ['afterpay_clearpay', null, PaymentMethod::Afterpay],
+    'Link (top-level type)' => ['link', null, PaymentMethod::Link],
+    'Link (card.wallet.type)' => ['card', 'link', PaymentMethod::Link],
 ]);
 
 it('surfaces an unrecognized Stripe payment method type loudly instead of silently defaulting', function () {

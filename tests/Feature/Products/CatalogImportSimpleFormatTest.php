@@ -64,7 +64,7 @@ it('imports a simple-format row into brand, model and variant', function () {
 
     expect($result->errors)->toBe([])->and($result->warnings)->toBe([]);
 
-    $model = TyreModel::query()->where('slug', 'bridgestone-dueler-a-t-d697')->firstOrFail();
+    $model = TyreModel::query()->where('slug', 'bridgestone-dueler-at-d697')->firstOrFail();
 
     // Names are taken as written, not re-cased ("A/T" must not become "A/t").
     expect($model->name)->toBe('Dueler A/T D697')

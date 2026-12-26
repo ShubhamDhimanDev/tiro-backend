@@ -88,9 +88,10 @@ it('offers today before the cutoff on the slots endpoint', function () {
         ->assertJsonPath('data.booking_rules.earliest_date', '2026-11-05')
         ->assertJsonPath('data.booking_rules.same_day_cutoff', '09:00');
 
-    // 07:30 + 60 minutes => nothing earlier than 08:30 today.
+    // 07:30 + 60 minutes => nothing earlier than 08:30 today. Tomorrow starts
+    // when the zone opens (08:00), not at the earlier 07:00 shift start.
     expect($response->json('data.days.0.slots.0.start'))->toBe('08:30')
-        ->and($response->json('data.days.1.slots.0.start'))->toBe('07:00');
+        ->and($response->json('data.days.1.slots.0.start'))->toBe('08:00');
 });
 
 it('shows no slots today after the cutoff but keeps tomorrow open', function () {
