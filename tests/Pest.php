@@ -254,3 +254,20 @@ function webhookFixture(array $bookingOverrides = []): array
 
     return compact('booking', 'order', 'payment');
 }
+
+/**
+ * Throwaway signing keys for the Claude connector's OAuth tokens, so tests
+ * need no `storage/oauth-*.key` files. Generated once per test process.
+ */
+function usePassportTestKeys(): void
+{
+    static $keys = null;
+
+    if ($keys === null) {
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $privateKey);
+        $keys = ['passport.private_key' => $privateKey, 'passport.public_key' => openssl_pkey_get_details($key)['key']];
+    }
+
+    config($keys);
+}

@@ -50,12 +50,15 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+use Laravel\Passport\Passport;
 use PaypalServerSdkLib\Authentication\ClientCredentialsAuthCredentialsBuilder;
 use PaypalServerSdkLib\Environment as PayPalEnvironment;
 use PaypalServerSdkLib\PaypalServerSdkClient;
 use PaypalServerSdkLib\PaypalServerSdkClientBuilder;
 use RuntimeException;
 use Stripe\StripeClient;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -142,6 +145,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureObservers();
         $this->configureNotificationChannels();
         $this->configureDevCommands();
+        $this->configureClaudeConnector();
     }
 
     /**
@@ -214,6 +218,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Slot holds and order creation (the public write path of checkout).
         RateLimiter::for('checkout-writes', fn (Request $request) => Limit::perMinute(20)->by("checkout-writes:{$request->ip()}"));
+
+        // Claude connector: per staff member, well above a busy working session.
+        RateLimiter::for('mcp-admin', fn (Request $request) => Limit::perMinute(120)->by("mcp-admin:{$request->user()?->getAuthIdentifier()}"));
 
         foreach (['registration', 'login', 'password_reset'] as $purpose) {
             RateLimiter::for("otp-request-{$purpose}", fn (Request $request) => $this->otpRequestLimits($request, $purpose));
@@ -365,5 +372,26 @@ class AppServiceProvider extends ServiceProvider
         if (DevQueueGuard::shouldExcludeNativeQueueListener($this->app->runningInConsole(), $_SERVER['argv'] ?? [])) {
             DevCommands::except('queue');
         }
+    }
+
+    /**
+     * OAuth sign-in for the Claude connector (`routes/ai.php`). Staff approve
+     * it on a normal panel page; access tokens are short-lived and Claude
+     * refreshes them, so an unused connection lapses after 30 days.
+     */
+    protected function configureClaudeConnector(): void
+    {
+        Passport::$deviceCodeGrantEnabled = false;
+        Passport::tokensExpireIn(now()->addHour());
+        Passport::refreshTokensExpireIn(now()->addDays(30));
+
+        Passport::authorizationView(fn (array $parameters): Response => Inertia::render('auth/connect-claude', [
+            'clientId' => $parameters['client']->getKey(),
+            'clientName' => $parameters['client']->name,
+            'redirectHost' => parse_url((string) $parameters['request']->query('redirect_uri'), PHP_URL_HOST),
+            'email' => $parameters['user']->email,
+            'authToken' => $parameters['authToken'],
+            'csrfToken' => csrf_token(),
+        ])->toResponse($parameters['request']));
     }
 }

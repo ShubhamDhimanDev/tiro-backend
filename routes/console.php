@@ -49,3 +49,8 @@ Schedule::command('bookings:send-reminders')->timezone('Australia/Melbourne')->d
  * day" is sufficient precision.
  */
 Schedule::command('reviews:sync-google')->dailyAt('03:00')->withoutOverlapping();
+
+/**
+ * Drops expired and revoked Claude connector tokens (`routes/ai.php`).
+ */
+Schedule::command('passport:purge')->daily();
