@@ -38,6 +38,7 @@ export type PaymentMethod =
     | 'apple_pay'
     | 'google_pay'
     | 'afterpay'
+    | 'link'
     | 'zip';
 
 export type OrderCustomer = {
