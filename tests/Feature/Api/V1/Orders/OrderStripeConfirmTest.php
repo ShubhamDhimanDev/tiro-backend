@@ -67,6 +67,26 @@ it('resolves Payment.method from Stripe\'s own report instead of the placeholder
     expect($payment->fresh()->method)->toBe(PaymentMethod::ApplePay);
 });
 
+it('confirms the order when the customer paid with Link', function (string $type, ?string $walletType) {
+    ['booking' => $booking, 'order' => $order, 'payment' => $payment] = stripeConfirmFixture();
+
+    $paymentMethodId = 'pm_'.Str::random(24);
+    $this->stripe->intentPaymentMethodIds[$payment->gateway_reference] = $paymentMethodId;
+    $this->stripe->paymentMethodOverrides[$paymentMethodId] = ['type' => $type, 'walletType' => $walletType];
+
+    $this->withHeader('X-Order-Token', 'order-token-123')
+        ->postJson("/api/v1/orders/{$order->id}/stripe-confirm")
+        ->assertOk();
+
+    expect($payment->fresh()->method)->toBe(PaymentMethod::Link);
+    expect($payment->fresh()->status)->toBe(PaymentTransactionStatus::Succeeded);
+    expect($order->fresh()->status)->toBe(OrderStatus::Confirmed);
+    expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed);
+})->with([
+    'top-level type' => ['link', null],
+    'card wallet' => ['card', 'link'],
+]);
+
 it('leaves the order pending when Stripe reports a non-succeeded status such as processing', function (string $stripeStatus) {
     ['booking' => $booking, 'order' => $order, 'payment' => $payment] = stripeConfirmFixture();
     $this->stripe->intentStatusOverrides[$payment->gateway_reference] = $stripeStatus;

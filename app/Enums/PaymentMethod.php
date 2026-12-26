@@ -7,8 +7,8 @@ use RuntimeException;
 /**
  * `Payment.method` — the specific instrument used, as distinct from
  * `PaymentGateway` (which processor handled it). `Card`/`ApplePay`/
- * `GooglePay`/`Afterpay` route through the `stripe` gateway via Stripe's
- * Payment Element; `PayPal` is the customer paying from their PayPal
+ * `GooglePay`/`Afterpay`/`Link` (Stripe's saved-details wallet) route through
+ * the `stripe` gateway via Stripe's Payment Element; `PayPal` is the customer paying from their PayPal
  * balance/linked account/Pay Later via the `paypal` gateway — but
  * `ApplePay`/`GooglePay` are deliberately the *same* cases when paid via
  * PayPal too (see `fromPayPal()`'s docblock: the instrument taxonomy is
@@ -22,14 +22,16 @@ enum PaymentMethod: string
     case ApplePay = 'apple_pay';
     case GooglePay = 'google_pay';
     case Afterpay = 'afterpay';
+    case Link = 'link';
     case PayPal = 'paypal';
     case Zip = 'zip';
 
     /**
      * Map Stripe's raw `PaymentMethod.type` (plus, only when
      * `$stripeType === 'card'`, `PaymentMethod.card.wallet.type` for a
-     * wallet-presented card) onto this enum — the "importer boundary"
-     * pattern from docs/architecture/01-data-model.md's Vehicles
+     * wallet-presented card) onto this enum (Link can arrive either way:
+     * as its own `link` type or as a card with a `link` wallet) — the
+     * "importer boundary" pattern from docs/architecture/01-data-model.md's Vehicles
      * fragile-pattern note, same convention as
      * `PaymentTransactionStatus::fromStripeStatus()`: both `$stripeType`
      * and `$stripeWalletType` are deliberately typed as plain
@@ -52,12 +54,14 @@ enum PaymentMethod: string
                 null => self::Card,
                 'apple_pay' => self::ApplePay,
                 'google_pay' => self::GooglePay,
+                'link' => self::Link,
                 default => throw new RuntimeException("Unhandled Stripe card wallet type \"{$stripeWalletType}\"."),
             };
         }
 
         return match ($stripeType) {
             'afterpay_clearpay' => self::Afterpay,
+            'link' => self::Link,
             default => throw new RuntimeException("Unhandled Stripe payment method type \"{$stripeType}\"."),
         };
     }
