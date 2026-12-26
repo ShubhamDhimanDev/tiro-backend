@@ -14,6 +14,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ServiceZone;
+use App\Models\SizePriceBand;
 use App\Models\Suburb;
 use App\Models\TyreVariant;
 use App\Services\Payments\PayPalPaymentGateway;
@@ -106,6 +107,20 @@ it('creates a guest order + Stripe PaymentIntent + guest order_token in one call
     expect($booking->status)->toBe(BookingStatus::PendingHold);
 
     expect($this->gateway->createdIntents)->toHaveCount(1);
+});
+
+it('charges the fitting once for the set of tyres, in both the order and the payment', function () {
+    SizePriceBand::factory()->rims(10, 30)->withTiers([20000, 30000, 40000, 40000])->create();
+    ['booking' => $booking, 'suburb' => $suburb] = orderableBookingFixture();
+
+    $response = $this->withHeader('Idempotency-Key', (string) Str::uuid())
+        ->withHeader('X-Booking-Manage-Token', 'guest-token-123')
+        ->postJson('/api/v1/orders', orderPayload($booking, $suburb));
+
+    // 4 tyres at $189 plus $400 fitting.
+    $response->assertCreated();
+    expect($response->json('data.grand_total'))->toBe(115600);
+    expect(Payment::query()->where('order_id', $response->json('data.id'))->sole()->amount)->toBe(115600);
 });
 
 it('replays the identical response for a repeated Idempotency-Key instead of creating a second order or PaymentIntent', function () {

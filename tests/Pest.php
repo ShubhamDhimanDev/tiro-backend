@@ -12,10 +12,12 @@ use App\Models\DurationRule;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ServiceZone;
+use App\Models\SizePriceBand;
 use App\Models\Technician;
 use App\Models\TechnicianShift;
 use App\Models\User;
 use App\Models\Van;
+use App\Services\Commerce\SizePricingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -35,6 +37,13 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(function () {
+        // A data migration gives every database the live fitting prices.
+        // Start each test without them, so prices are the bare tyre price
+        // unless the test sets up its own fitting band.
+        SizePriceBand::query()->delete();
+        SizePricingService::flush();
+    })
     ->in('Feature');
 
 /*
