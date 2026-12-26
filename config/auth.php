@@ -48,6 +48,12 @@ return [
             'driver' => 'sanctum',
             'provider' => 'customers',
         ],
+
+        // Staff signed in through the Claude connector (OAuth, routes/ai.php).
+        'api' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
     ],
 
     /*
