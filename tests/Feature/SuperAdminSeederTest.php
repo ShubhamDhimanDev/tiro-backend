@@ -1,8 +1,13 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\SuperAdminSeeder;
 use Illuminate\Support\Facades\Hash;
+
+// SuperAdminSeeder seeds the roles with callOnce(), which only runs once per
+// process, so a later test's fresh database would have no roles.
+beforeEach(fn () => $this->seed(RolesAndPermissionsSeeder::class));
 
 it('creates a verified super admin from config', function () {
     config()->set('business.super_admin', ['name' => 'Boss', 'email' => 'boss@example.com', 'password' => 'secret-pass-1']);

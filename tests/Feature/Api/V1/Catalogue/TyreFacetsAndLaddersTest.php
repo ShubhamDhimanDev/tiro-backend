@@ -17,7 +17,7 @@ use App\Models\VehicleFitment;
  */
 function facetVariant(Brand $brand, array $variant = [], array $model = []): TyreVariant
 {
-    $tyreModel = TyreModel::factory()->create(array_merge(['brand_id' => $brand->id], $model));
+    $tyreModel = TyreModel::factory()->create(array_merge(['brand_id' => $brand->id, 'run_flat' => false], $model));
 
     return TyreVariant::factory()->create(array_merge([
         'tyre_model_id' => $tyreModel->id, 'width' => 205, 'profile' => 55, 'rim_diameter' => 16,

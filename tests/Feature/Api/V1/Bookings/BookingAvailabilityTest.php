@@ -87,10 +87,12 @@ it('reports closed days as unavailable without flexible offers', function () {
 it('returns serviceable false for a place we do not serve', function () {
     $this->getJson('/api/v1/booking-availability?postcode=9999&date_from='.availabilityMonday().'&date_to='.availabilityMonday())
         ->assertOk()
-        ->assertExactJson(['data' => [
+        ->assertJsonStructure(['data' => ['booking_rules' => ['earliest_date', 'same_day_cutoff', 'same_day_open', 'timezone', 'today']]])
+        ->assertJson(['data' => [
             'serviceable' => false, 'zone' => null, 'duration_minutes' => 0,
-            'flexible' => ['available' => false, 'discount_cents' => 0, 'label' => null], 'days' => [],
-        ]]);
+            'flexible' => ['available' => false, 'discount_cents' => 0, 'label' => null],
+        ]])
+        ->assertJsonPath('data.days', []);
 });
 
 it('accepts a zone id and a suburb name', function () {
